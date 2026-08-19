@@ -147,7 +147,15 @@ namespace Jammer
             "" "",""▁"",""▂"",""▃"",""▄"",""▅"",""▆"",""▇"",""█""
         ],
         ""PlayingColor"": ""white"",
-        ""PausedColor"": ""yellow""
+        ""LowColor"": ""green"",
+        ""MidColor"": ""yellow"",
+        ""HighColor"": ""red"",
+        ""PausedColor"": ""yellow"",
+        ""PausedLowColor"": ""grey50"",
+        ""PausedMidColor"": ""olive"",
+        ""PausedHighColor"": ""darkgreen"",
+        ""BarColors"": [""grey"", ""red"", ""orange1"", ""yellow"", ""lime"", ""green"", ""cyan"", ""blue"", ""magenta""],
+        ""PausedBarColors"": [""grey30"", ""darkred"", ""darkorange"", ""gold"", ""olivedrab"", ""darkgreen"", ""teal"", ""steelblue"", ""darkviolet""]
     },
     ""Rss"": {
         ""BorderColor"": [255,255,255],
@@ -326,6 +334,46 @@ namespace Jammer
                 return str;
             }
             return $"[{color}]{str}[/]";
+        }
+
+        /// <summary>
+        /// Returns the appropriate color for a visualizer bar based on bar index (0..unicodeMap.Length-1).
+        /// Uses BarColors array if available, falls back to old 3-bucket behavior.
+        /// </summary>
+        public static string BucketColor(VisualizerTheme theme, bool isPlaying, int barIndex)
+        {
+            if (isPlaying)
+            {
+                if (theme.BarColors != null && theme.BarColors.Length > barIndex)
+                {
+                    return theme.BarColors[barIndex];
+                }
+                if (string.IsNullOrEmpty(theme.LowColor) && string.IsNullOrEmpty(theme.MidColor) && string.IsNullOrEmpty(theme.HighColor))
+                {
+                    return theme.PlayingColor ?? "white";
+                }
+                if (barIndex < 3)
+                    return theme.LowColor ?? "green";
+                if (barIndex < 6)
+                    return theme.MidColor ?? "yellow";
+                return theme.HighColor ?? "red";
+            }
+            else
+            {
+                if (theme.PausedBarColors != null && theme.PausedBarColors.Length > barIndex)
+                {
+                    return theme.PausedBarColors[barIndex];
+                }
+                if (string.IsNullOrEmpty(theme.PausedLowColor) && string.IsNullOrEmpty(theme.PausedMidColor) && string.IsNullOrEmpty(theme.PausedHighColor))
+                {
+                    return theme.PausedColor ?? "yellow";
+                }
+                if (barIndex < 3)
+                    return theme.PausedLowColor ?? "grey50";
+                if (barIndex < 6)
+                    return theme.PausedMidColor ?? "olive";
+                return theme.PausedHighColor ?? "darkgreen";
+            }
         }
 
         public static Color bColor(int[] color)
@@ -527,7 +575,15 @@ namespace Jammer
         {
             public string[]? UnicodeMap { get; set; }
             public string? PlayingColor { get; set; }
+            public string? LowColor { get; set; }
+            public string? MidColor { get; set; }
+            public string? HighColor { get; set; }
             public string? PausedColor { get; set; }
+            public string? PausedLowColor { get; set; }
+            public string? PausedMidColor { get; set; }
+            public string? PausedHighColor { get; set; }
+            public string[]? BarColors { get; set; }
+            public string[]? PausedBarColors { get; set; }
         }
 
         public class    RssTheme

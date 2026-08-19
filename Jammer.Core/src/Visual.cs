@@ -4,12 +4,25 @@ using IniParser;
 using IniParser.Model;
 using Spectre.Console;
 using System.Globalization;
+using System.Collections.Generic;
 
 namespace Jammer
 {
     public class Visual
     {
         public static string FileContent = @"[Audio Visualizer]
+; ============================================================
+; Audio Visualizer Settings
+; ============================================================
+; The visualizer displays a spectrum bar with three-tone coloring:
+; - Low levels (0-40%%):  orange  (or theme's LowColor)
+; - Mid levels (40-70%%): yellow  (or theme's MidColor)
+; - High levels (70-100%%): green  (or theme's HighColor)
+; Colors are driven by the active theme's Visualizer colors.
+; For backward compatibility, themes with only PlayingColor set
+; will fall back to single-color mode.
+; ============================================================
+
 ; Refresh time in milliseconds
 RefreshTime = 35
 ; Buffer size for FFT data
@@ -24,13 +37,20 @@ BufferSize = 41000
 DataFlags = FFT4098
 MinFrequency = 50
 MaxFrequency = 17000
-FrequencyMultiplier = 900000000
-; Logarithmic multiplier for FFT values, meaning
-; higher values will be more sensitive
-; combo with the 'FrequencyMultiplier' to adjust
-; Note: the change in the Log value, 
-; can be very sensitive with the 'FrequencyMultiplier'
-LogarithmicMultiplier = 4
+FrequencyMultiplier = 20
+; ============================================================
+; FFT Processing
+; ============================================================
+; FrequencyMultiplier (gain): Amplifies FFT values before log compression.
+;   - Higher = taller bars, lower = shorter bars. Default: 20.
+; LogarithmicMultiplier (power): Exponent applied to FFT values.
+;   - 1.0 = linear, <1.0 expands quiet, >1.0 compresses quiet. Default: 1.0.
+; Tuning: Start with defaults. Raise FrequencyMultiplier if bars too short.
+; ============================================================
+LogarithmicMultiplier = 1.0
+; PeakDecayRate: Controls how fast color peaks decay (0.9 = fast, 0.99 = slow)
+; Lower values = snappier gradient effect, higher values = longer color trails
+PeakDecayRate = 0.95
 ; When the song is paused, the visualizer will gradually decrease in scale
 PausingEffect = true
 ";
@@ -41,11 +61,13 @@ PausingEffect = true
         public static string dataFlags = "FFT4098"; // FFT data flags
         public static int minFrequency = 50; // Minimum frequency
         public static int maxFrequency = 17000; // Maximum frequency
-        public static int frequencyMultiplier = 900000000; // Frequency multiplier
-        public static float logarithmicMultiplier = 4f; // Logarithmic multiplier
+        public static int frequencyMultiplier = 20; // Frequency multiplier (gain)
+        public static float logarithmicMultiplier = 1.0f; // Logarithmic multiplier (power)
+        public static float peakDecayRate = 0.95f; // Peak decay rate for color gradient (0.9-0.98)
         public static bool pausingEffect = true; // Pausing effect flag
 
         private static float scaleFactor = 1.0f;
+        private static float[]? peakLevels; // Peak hold levels for color gradient animation
         public static string GetSongVisual(int length, bool isPlaying)
         {
             // If the song is not playing, gradually decrease the scale factor
@@ -91,13 +113,20 @@ PausingEffect = true
             // Calculate this value once before the loop
             int maxLength = Math.Max(length - 43, 1);
 
-            StringBuilder frequencyBuilder = new StringBuilder(frequencyCount);
+            // Store (character, barIndex, peakBarIndex) tuples for per-bin coloring
+            List<(char ch, int barIndex, int peakBarIndex)> bins = new List<(char, int, int)>(frequencyCount);
+
+            // Ensure peakLevels array is sized correctly (stores bar indices 0-8)
+            if (peakLevels == null || peakLevels.Length != frequencyCount)
+            {
+                peakLevels = new float[frequencyCount];
+            }
 
             // Iterate through the FFT data and map values to ASCII characters
             for (int i = 0; i < frequencyCount; i++)
             {
                 // If the length of the frequency string equals the console width, break the loop
-                if (frequencyBuilder.Length == maxLength)
+                if (bins.Count == maxLength)
                 {
                     break;
                 }
@@ -121,25 +150,44 @@ PausingEffect = true
                 float average = (float)Math.Log10(1 + fftValue * frequencyMultiplier);
 
                 // Map the average value to an ASCII character
-                int index = (int)(average * (unicodeMap.Length - 1));
+                int barIndex = (int)(average * (unicodeMap.Length - 1));
 
                 // Ensure index is within bounds of the array
-                index = Math.Min(index, unicodeMap.Length - 1);
+                barIndex = Math.Min(barIndex, unicodeMap.Length - 1);
 
-                // Append the mapped character to the frequency string
-                frequencyBuilder.Append(unicodeMap[index]);
+                // Peak hold tracking: update peak if current is higher, otherwise decay
+                if (barIndex > (int)peakLevels[i])
+                {
+                    peakLevels[i] = barIndex;
+                }
+                else
+                {
+                    // Decay peak by 1 bar index every few frames for smooth gradient trail
+                    peakLevels[i] = Math.Max(barIndex, peakLevels[i] - 0.1f);
+                }
+
+                // Append the mapped character with its bar index and peak bar index
+                bins.Add((unicodeMap[barIndex][0], barIndex, (int)peakLevels[i]));
             }
 
-            string str = frequencyBuilder.ToString();
-
-            if (isPlaying)
+            // Handle empty buffer case
+            if (bins.Count == 0)
             {
-                return Themes.sColor(str, Themes.CurrentTheme.Visualizer.PlayingColor);
+                return string.Empty;
             }
-            else
+
+            // Build the colored string by wrapping each character with its bucket color
+            // Use peak bar index for color so bars "hold" their color as they fall
+            var theme = Themes.CurrentTheme.Visualizer;
+            StringBuilder result = new StringBuilder(bins.Count * 8); // Estimate capacity
+            foreach (var (ch, barIndex, peakBarIndex) in bins)
             {
-                return Themes.sColor(str, Themes.CurrentTheme.Visualizer.PausedColor);
+                // Color based on peak bar index, character based on current bar index
+                string color = Themes.BucketColor(theme, isPlaying, peakBarIndex);
+                result.Append(Themes.sColor(ch.ToString(), color));
             }
+
+            return result.ToString();
         }
 
         public static string[] GetUnicodeMap()
@@ -239,17 +287,22 @@ PausingEffect = true
                 }
                 if (!data["Audio Visualizer"].ContainsKey("FrequencyMultiplier"))
                 {
-                    data["Audio Visualizer"]["FrequencyMultiplier"] = "6000";
+                    data["Audio Visualizer"]["FrequencyMultiplier"] = "20";
                     changed = true;
                 }
                 if (!data["Audio Visualizer"].ContainsKey("LogarithmicMultiplier"))
                 {
-                    data["Audio Visualizer"]["LogarithmicMultiplier"] = "2.0";
+                    data["Audio Visualizer"]["LogarithmicMultiplier"] = "1.0";
                     changed = true;
                 }
                 if (!data["Audio Visualizer"].ContainsKey("PausingEffect"))
                 {
                     data["Audio Visualizer"]["PausingEffect"] = "true";
+                    changed = true;
+                }
+                if (!data["Audio Visualizer"].ContainsKey("PeakDecayRate"))
+                {
+                    data["Audio Visualizer"]["PeakDecayRate"] = "0.95";
                     changed = true;
                 }
 
@@ -266,6 +319,7 @@ PausingEffect = true
             maxFrequency = int.Parse(data["Audio Visualizer"]["MaxFrequency"], CultureInfo.InvariantCulture);
             frequencyMultiplier = int.Parse(data["Audio Visualizer"]["FrequencyMultiplier"], CultureInfo.InvariantCulture);
             logarithmicMultiplier = float.Parse(data["Audio Visualizer"]["LogarithmicMultiplier"], CultureInfo.InvariantCulture);
+            peakDecayRate = float.Parse(data["Audio Visualizer"]["PeakDecayRate"], CultureInfo.InvariantCulture);
             pausingEffect = bool.Parse(data["Audio Visualizer"]["PausingEffect"]);
         }
     }
