@@ -2,7 +2,7 @@
 
 ## Summary
 
-This feature replaces the single-color ASCII bar visualizer with simple level-based coloring.
+This feature replaces the single-color ASCII bar visualizer with simple level-based coloring and two-row, 16-level bar rendering.
 
 ## Changes Made
 
@@ -16,6 +16,7 @@ This feature replaces the single-color ASCII bar visualizer with simple level-ba
 
 - **Jammer.Core/src/Visual.cs**
    - Colors bars from their current height
+   - Renders 16 bar heights across two terminal rows using Unicode block elements
   - Changed FFT processing values to sane defaults:
     - `FrequencyMultiplier`: 900000000 → 20
     - `LogarithmicMultiplier`: 4 → 1.0

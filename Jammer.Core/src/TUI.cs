@@ -133,7 +133,10 @@ namespace Jammer
 
                 if (Preferences.isVisualizer)
                 {
-                    mainTable.AddEmptyRow();
+                    for (int i = 0; i < 2; i++)
+                    {
+                        mainTable.AddEmptyRow();
+                    }
                 }
 
                 mainTable.AddRow(PlayerTimeComponent.CreateTimeTable(layout));

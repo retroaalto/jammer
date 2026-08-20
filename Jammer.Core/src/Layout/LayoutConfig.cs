@@ -1,5 +1,12 @@
 namespace Jammer
 {
+    public readonly record struct PlayerFooterBounds(
+        int X,
+        int Width,
+        int VisualizerTopY,
+        int VisualizerHeight,
+        int ProgressY);
+
     public class LayoutConfig
     {
         // Magic number constants from TUI.cs analysis
@@ -8,12 +15,11 @@ namespace Jammer
         public const int PROGRESS_BAR_WIDTH_OFFSET = 10;   // consoleWidth - 10
         public const int DEFAULT_VIEW_MAGIC_INDEX = 18;    // magicIndex = 18 for default view
         public const int ALL_VIEW_MAGIC_INDEX = 22;        // magicIndex = 22 for all view
-        public const int VISUALIZER_X_POSITION = 5;        // SetPosition(5, ...)
-        public const int VISUALIZER_Y_OFFSET = 5;          // consoleHeight - 5
-        public const int TIME_Y_OFFSET = 3;                // consoleHeight - 3
-        public const int VISUAL_WIDTH_ADJUSTMENT = 35;     // consoleWidth + 35 for visualizer
+        public const int PLAYER_FRAME_PADDING = 2;
+        public const int VISUALIZER_Y_OFFSET = 6;          // consoleHeight - 6
+        public const int TIME_Y_OFFSET = 4;                // consoleHeight - 4
         public const int MAGIC_INDEX_NO_PLAYLIST_ADJUSTMENT = 2;  // magicIndex -= 2
-        public const int MAGIC_INDEX_VISUALIZER_ADJUSTMENT = 1;   // magicIndex++ for visualizer
+        public const int MAGIC_INDEX_VISUALIZER_ADJUSTMENT = 2;   // reserve two rows for visualizer
 
         private readonly int _consoleWidth;
         private readonly int _consoleHeight;
@@ -40,7 +46,8 @@ namespace Jammer
 
         public int CalculateProgressBarWidth()
         {
-            return _consoleWidth - PROGRESS_BAR_WIDTH_OFFSET;
+            // The initial Spectre table adds cell padding around this content.
+            return Math.Max(1, GetPlayerFooterBounds().Width - 5);
         }
 
         public int CalculateTableRowCount(ViewType viewType, bool hasVisualizer, bool hasPlaylist = true, int songsCount = 0)
@@ -77,19 +84,33 @@ namespace Jammer
             return tableRowCount < 0 ? 0 : tableRowCount;
         }
 
+        public PlayerFooterBounds GetPlayerFooterBounds()
+        {
+            int x = PLAYER_FRAME_PADDING;
+            int width = Math.Max(1, _consoleWidth - (PLAYER_FRAME_PADDING * 2));
+            return new PlayerFooterBounds(
+                x,
+                width,
+                _consoleHeight - VISUALIZER_Y_OFFSET,
+                2,
+                _consoleHeight - TIME_Y_OFFSET);
+        }
+
         public (int X, int Y) GetVisualizerPosition()
         {
-            return (VISUALIZER_X_POSITION, _consoleHeight - VISUALIZER_Y_OFFSET);
+            var footer = GetPlayerFooterBounds();
+            return (footer.X, footer.VisualizerTopY);
         }
 
         public (int X, int Y) GetTimePosition()
         {
-            return (VISUALIZER_X_POSITION, _consoleHeight - TIME_Y_OFFSET);
+            var footer = GetPlayerFooterBounds();
+            return (footer.X, footer.ProgressY);
         }
 
         public int CalculateVisualWidth()
         {
-            return _consoleWidth + VISUAL_WIDTH_ADJUSTMENT;
+            return GetPlayerFooterBounds().Width;
         }
 
         public int CalculateTopMessageWidth(int messageLength)

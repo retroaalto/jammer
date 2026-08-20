@@ -27,11 +27,19 @@ namespace Jammer.Components
 
         public void RenderDirect(LayoutConfig layout)
         {
-            var position = CalculatePosition(layout);
-            AnsiConsole.Cursor.SetPosition(position.X, position.Y);
-
+            var footer = layout.GetPlayerFooterBounds();
             int visualWidth = layout.CalculateVisualWidth();
-            AnsiConsole.MarkupLine(Visual.GetSongVisual(visualWidth, _isPlaying));
+            string[] rows = Visual.GetSongVisual(visualWidth, _isPlaying).Split('\n');
+            for (int row = 0; row < footer.VisualizerHeight; row++)
+            {
+                AnsiConsole.Cursor.SetPosition(footer.X, footer.VisualizerTopY + row);
+                AnsiConsole.Write(new string(' ', footer.Width));
+                AnsiConsole.Cursor.SetPosition(footer.X, footer.VisualizerTopY + row);
+                if (row < rows.Length)
+                {
+                    AnsiConsole.Markup(rows[row]);
+                }
+            }
         }
 
         /// <summary>

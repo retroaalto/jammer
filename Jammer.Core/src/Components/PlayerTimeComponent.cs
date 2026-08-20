@@ -26,8 +26,8 @@ namespace Jammer.Components
         public Table Render(LayoutConfig layout)
         {
             var table = new Table();
-            table.Border = Themes.bStyle(Themes.CurrentTheme.Time.BorderStyle);
-            table.BorderColor(Themes.bColor(Themes.CurrentTheme.Time.BorderColor));
+            // The player frame owns the footer border; this row must stay one line tall.
+            table.Border = TableBorder.None;
             table.AddColumn(TUI.ProgressBar(_currentTime, _totalTime, layout));
             return table;
         }
@@ -39,8 +39,15 @@ namespace Jammer.Components
 
         public void RenderDirect(LayoutConfig layout)
         {
-            var position = CalculatePosition(layout);
-            AnsiConsole.Cursor.SetPosition(position.X, position.Y);
+            var footer = layout.GetPlayerFooterBounds();
+            AnsiConsole.Cursor.SetPosition(footer.X, footer.ProgressY);
+            AnsiConsole.Write(new string(' ', footer.Width));
+            if (footer.ProgressY + 1 < layout.ConsoleHeight)
+            {
+                AnsiConsole.Cursor.SetPosition(footer.X, footer.ProgressY + 1);
+                AnsiConsole.Write(new string(' ', footer.Width));
+            }
+            AnsiConsole.Cursor.SetPosition(footer.X, footer.ProgressY);
             AnsiConsole.MarkupLine(TUI.ProgressBar(_currentTime, _totalTime, layout));
         }
 

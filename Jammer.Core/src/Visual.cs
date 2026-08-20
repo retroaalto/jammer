@@ -108,17 +108,13 @@ PausingEffect = true
             // Ensure frequencyCount is within bounds of the array
             frequencyCount = Math.Min(frequencyCount, fftData.Length);
 
-            // Calculate this value once before the loop
-            int maxLength = Math.Max(length - 43, 1);
-
-            // Store characters and their multiplier-independent color levels.
-            List<(char ch, int colorBarIndex)> bins = new List<(char, int)>(frequencyCount);
+            // Store 16-level bar heights and multiplier-independent color levels.
+            List<(int barIndex, int colorBarIndex)> bins = new List<(int, int)>(frequencyCount);
 
             // Iterate through the FFT data and map values to ASCII characters
             for (int i = 0; i < frequencyCount; i++)
             {
-                // If the length of the frequency string equals the console width, break the loop
-                if (bins.Count == maxLength)
+                if (bins.Count == length)
                 {
                     break;
                 }
@@ -146,13 +142,13 @@ PausingEffect = true
                 // Apply logarithmic scale to the FFT value
                 float average = (float)Math.Log10(1 + fftValue * frequencyMultiplier);
 
-                // Map the average value to an ASCII character
-                int barIndex = (int)(average * (unicodeMap.Length - 1));
+                // Map the average value to one of 16 levels across two terminal rows.
+                int barIndex = (int)(average * 15);
 
                 // Ensure index is within bounds of the array
-                barIndex = Math.Min(barIndex, unicodeMap.Length - 1);
+                barIndex = Math.Clamp(barIndex, 0, 15);
 
-                bins.Add((unicodeMap[barIndex][0], colorBarIndex));
+                bins.Add((barIndex, colorBarIndex));
             }
 
             // Handle empty buffer case
@@ -161,23 +157,39 @@ PausingEffect = true
                 return string.Empty;
             }
 
-            // Build the colored string using the current bar height.
+            // Build two colored rows using the current bar height.
             var theme = Themes.CurrentTheme.Visualizer;
-            StringBuilder result = new StringBuilder(bins.Count * 8); // Estimate capacity
-            foreach (var (ch, colorBarIndex) in bins)
+            StringBuilder topRow = new StringBuilder(bins.Count * 8);
+            StringBuilder bottomRow = new StringBuilder(bins.Count * 8);
+            foreach (var (barIndex, colorBarIndex) in bins)
             {
+                var (top, bottom) = GetBarCharacters(barIndex, unicodeMap);
                 string color = Themes.BucketColor(theme, isPlaying, colorBarIndex);
-                result.Append(Themes.sColor(ch.ToString(), color));
+                topRow.Append(Themes.sColor(top.ToString(), color));
+                bottomRow.Append(Themes.sColor(bottom.ToString(), color));
             }
 
-            return result.ToString();
+            return $"{topRow}\n{bottomRow}";
+        }
+
+        public static (char Top, char Bottom) GetBarCharacters(int level, string[] unicodeMap)
+        {
+            int topLevel = Math.Clamp(level - 8, 0, 8);
+            int bottomLevel = Math.Clamp(level, 0, 8);
+
+            return (CharacterForLevel(topLevel, unicodeMap), CharacterForLevel(bottomLevel, unicodeMap));
+        }
+
+        private static char CharacterForLevel(int level, string[] unicodeMap)
+        {
+            return level == 0 ? ' ' : unicodeMap[Math.Min(level, unicodeMap.Length) - 1][0];
         }
 
         public static string[] GetUnicodeMap()
         {
             if (Themes.CurrentTheme == null || Themes.CurrentTheme.Visualizer == null || Themes.CurrentTheme.Visualizer.UnicodeMap == null)
             {
-                return new string[] { " ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" };
+                return new string[] { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" };
             }
             else
             {

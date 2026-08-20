@@ -73,7 +73,9 @@ namespace Jammer
         /// </summary>
         public static (int X, int Y) GetVisualizerCursorPosition(int consoleHeight)
         {
-            return (LayoutConfig.VISUALIZER_X_POSITION, consoleHeight - LayoutConfig.VISUALIZER_Y_OFFSET);
+            var layout = new LayoutConfig(0, consoleHeight);
+            var footer = layout.GetPlayerFooterBounds();
+            return (footer.X, footer.VisualizerTopY);
         }
 
         /// <summary>
@@ -81,7 +83,9 @@ namespace Jammer
         /// </summary>
         public static (int X, int Y) GetTimeCursorPosition(int consoleHeight)
         {
-            return (LayoutConfig.VISUALIZER_X_POSITION, consoleHeight - LayoutConfig.TIME_Y_OFFSET);
+            var layout = new LayoutConfig(0, consoleHeight);
+            var footer = layout.GetPlayerFooterBounds();
+            return (footer.X, footer.ProgressY);
         }
 
         /// <summary>
@@ -98,8 +102,8 @@ namespace Jammer
             public static int ProgressBarWidth(int consoleWidth) => 
                 consoleWidth - LayoutConfig.PROGRESS_BAR_WIDTH_OFFSET;
 
-            public static int VisualizerWidth(int consoleWidth) => 
-                consoleWidth + LayoutConfig.VISUAL_WIDTH_ADJUSTMENT;
+            public static int VisualizerWidth(int consoleWidth) =>
+                new LayoutConfig(consoleWidth, 0).CalculateVisualWidth();
         }
     }
 }

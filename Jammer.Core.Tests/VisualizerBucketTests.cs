@@ -3,6 +3,18 @@ namespace Jammer.Core.Tests;
 public sealed class VisualizerBucketTests
 {
     [Fact]
+    public void GetBarCharacters_UsesTwoRowsForSixteenLevels()
+    {
+        var map = new[] { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" };
+
+        Assert.Equal((' ', ' '), Visual.GetBarCharacters(0, map));
+        Assert.Equal((' ', '▁'), Visual.GetBarCharacters(1, map));
+        Assert.Equal((' ', '█'), Visual.GetBarCharacters(8, map));
+        Assert.Equal(('▁', '█'), Visual.GetBarCharacters(9, map));
+        Assert.Equal(('▇', '█'), Visual.GetBarCharacters(15, map));
+    }
+
+    [Fact]
     public void BucketColor_Playing_BarIndex_UsesBarColors()
     {
         // Arrange
