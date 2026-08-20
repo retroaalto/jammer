@@ -2,26 +2,24 @@
 
 ## Summary
 
-This feature replaces the single-color ASCII bar visualizer with a multi-tone color gradient that paints each bar based on its level, with peak-hold animation that creates a smooth color trail as bars decay.
+This feature replaces the single-color ASCII bar visualizer with simple level-based coloring.
 
 ## Changes Made
 
 ### Files Modified
 
 - **Jammer.Core/src/Themes.cs**
-  - Added `BarColors` and `PausedBarColors` arrays to `VisualizerTheme` class (9 colors, one per bar level)
+  - Added `BarColors` and `PausedBarColors` arrays to `VisualizerTheme` class
   - Added `LowColor`, `MidColor`, `HighColor`, `PausedLowColor`, `PausedMidColor`, `PausedHighColor` for backward compatibility
   - Updated `BucketColor()` method to use bar index instead of normalized level
   - Updated default theme JSON with new color arrays
 
 - **Jammer.Core/src/Visual.cs**
-  - Added peak tracking with decay for color gradient animation
+   - Colors bars from their current height
   - Changed FFT processing values to sane defaults:
     - `FrequencyMultiplier`: 900000000 → 20
     - `LogarithmicMultiplier`: 4 → 1.0
-  - Added `PeakDecayRate` parameter for controlling gradient trail speed
-  - Added `peakLevels` array for tracking peak bar indices
-  - Updated `GetSongVisual()` to track peaks and use bar index for coloring
+   - Retained `PeakDecayRate` for compatibility with existing settings
 
 ### Files Added
 
@@ -31,31 +29,30 @@ This feature replaces the single-color ASCII bar visualizer with a multi-tone co
 
 ## New Features
 
-### Per-Bar-Level Colors (9 colors)
+### Per-Bar-Level Colors
 
-Playing state (grey → red → orange1 → yellow → lime → green → cyan → blue → magenta):
+Playing state (green → yellow → red):
 
 | Bar Index | Character | Color   |
 |----------|-----------|---------|
-| 0        | (space)   | grey    |
-| 1        | ▁         | red     |
-| 2        | ▂         | orange1 |
-| 3        | ▃         | yellow  |
-| 4        | ▄         | lime    |
-| 5        | ▅         | green   |
-| 6        | ▆         | cyan    |
-| 7        | ▇         | blue    |
-| 8        | █         | magenta |
+| 0        | ▁         | green   |
+| 1        | ▂         | lime    |
+| 2        | ▃         | olive   |
+| 3        | ▄         | yellow  |
+| 4        | ▅         | gold1   |
+| 5        | ▆         | orange1 |
+| 6        | ▇         | orange3 |
+| 7        | █         | red     |
 
 Paused state (muted versions):
-grey30, darkred, darkorange, gold, olivedrab, darkgreen, teal, steelblue, darkviolet
+darkgreen, olive, yellow, gold1, darkorange, orange3, red, darkred
 
-### Peak Hold Animation
+### Level-Based Coloring
 
-- Bars hold their peak color when they start falling
-- Peak decays at `PeakDecayRate` (default 0.95)
-- Creates smooth rainbow trail effect
-- Tunable via `PeakDecayRate` in Visualizer.ini
+- Low bars are green.
+- Mid-height bars are yellow.
+- Full-height bars are red.
+- Colors follow the current bar height and do not use peak hold.
 
 ### Fixed FFT Parameters
 
@@ -86,7 +83,7 @@ PeakDecayRate = 0.95            # new - controls color trail length
 ```jsonc
 {
   "Visualizer": {
-    "UnicodeMap": [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
+    "UnicodeMap": ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
     "PlayingColor": "white",
     "LowColor": "green",
     "MidColor": "yellow",
@@ -95,8 +92,8 @@ PeakDecayRate = 0.95            # new - controls color trail length
     "PausedLowColor": "grey50",
     "PausedMidColor": "olive",
     "PausedHighColor": "darkgreen",
-    "BarColors": ["grey", "red", "orange1", "yellow", "lime", "green", "cyan", "blue", "magenta"],
-    "PausedBarColors": ["grey30", "darkred", "darkorange", "gold", "olivedrab", "darkgreen", "teal", "steelblue", "darkviolet"]
+    "BarColors": ["green", "lime", "olive", "yellow", "gold1", "orange1", "orange3", "red"],
+    "PausedBarColors": ["darkgreen", "olive", "yellow", "gold1", "darkorange", "orange3", "red", "darkred"]
   }
 }
 ```

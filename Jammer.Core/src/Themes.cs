@@ -144,7 +144,7 @@ namespace Jammer
     },
     ""Visualizer"": {
         ""UnicodeMap"": [
-            "" "",""▁"",""▂"",""▃"",""▄"",""▅"",""▆"",""▇"",""█""
+            ""▁"",""▂"",""▃"",""▄"",""▅"",""▆"",""▇"",""█""
         ],
         ""PlayingColor"": ""white"",
         ""LowColor"": ""green"",
@@ -154,8 +154,8 @@ namespace Jammer
         ""PausedLowColor"": ""grey50"",
         ""PausedMidColor"": ""olive"",
         ""PausedHighColor"": ""darkgreen"",
-        ""BarColors"": [""grey"", ""red"", ""orange1"", ""yellow"", ""lime"", ""green"", ""cyan"", ""blue"", ""magenta""],
-        ""PausedBarColors"": [""grey30"", ""darkred"", ""darkorange"", ""gold"", ""olivedrab"", ""darkgreen"", ""teal"", ""steelblue"", ""darkviolet""]
+        ""BarColors"": [""green"", ""lime"", ""olive"", ""yellow"", ""gold1"", ""orange1"", ""orange3"", ""red""],
+        ""PausedBarColors"": [""darkgreen"", ""olive"", ""yellow"", ""gold1"", ""darkorange"", ""orange3"", ""red"", ""darkred""]
     },
     ""Rss"": {
         ""BorderColor"": [255,255,255],

@@ -8,19 +8,18 @@ public sealed class VisualizerBucketTests
         // Arrange
         var theme = new Themes.VisualizerTheme
         {
-            BarColors = new[] { "grey", "red", "orange", "yellow", "lime", "green", "cyan", "blue", "magenta" }
+            BarColors = new[] { "green", "lime", "olive", "yellow", "gold1", "orange1", "orange3", "red" }
         };
 
         // Act & Assert
-        Assert.Equal("grey", Themes.BucketColor(theme, isPlaying: true, barIndex: 0));
-        Assert.Equal("red", Themes.BucketColor(theme, isPlaying: true, barIndex: 1));
-        Assert.Equal("orange", Themes.BucketColor(theme, isPlaying: true, barIndex: 2));
+        Assert.Equal("green", Themes.BucketColor(theme, isPlaying: true, barIndex: 0));
+        Assert.Equal("lime", Themes.BucketColor(theme, isPlaying: true, barIndex: 1));
+        Assert.Equal("olive", Themes.BucketColor(theme, isPlaying: true, barIndex: 2));
         Assert.Equal("yellow", Themes.BucketColor(theme, isPlaying: true, barIndex: 3));
-        Assert.Equal("lime", Themes.BucketColor(theme, isPlaying: true, barIndex: 4));
-        Assert.Equal("green", Themes.BucketColor(theme, isPlaying: true, barIndex: 5));
-        Assert.Equal("cyan", Themes.BucketColor(theme, isPlaying: true, barIndex: 6));
-        Assert.Equal("blue", Themes.BucketColor(theme, isPlaying: true, barIndex: 7));
-        Assert.Equal("magenta", Themes.BucketColor(theme, isPlaying: true, barIndex: 8));
+        Assert.Equal("gold1", Themes.BucketColor(theme, isPlaying: true, barIndex: 4));
+        Assert.Equal("orange1", Themes.BucketColor(theme, isPlaying: true, barIndex: 5));
+        Assert.Equal("orange3", Themes.BucketColor(theme, isPlaying: true, barIndex: 6));
+        Assert.Equal("red", Themes.BucketColor(theme, isPlaying: true, barIndex: 7));
     }
 
     [Fact]
@@ -29,19 +28,18 @@ public sealed class VisualizerBucketTests
         // Arrange
         var theme = new Themes.VisualizerTheme
         {
-            PausedBarColors = new[] { "grey30", "darkred", "darkorange", "gold", "olivedrab", "darkgreen", "teal", "steelblue", "darkviolet" }
+            PausedBarColors = new[] { "darkgreen", "olive", "yellow", "gold1", "darkorange", "orange3", "red", "darkred" }
         };
 
         // Act & Assert
-        Assert.Equal("grey30", Themes.BucketColor(theme, isPlaying: false, barIndex: 0));
-        Assert.Equal("darkred", Themes.BucketColor(theme, isPlaying: false, barIndex: 1));
-        Assert.Equal("darkorange", Themes.BucketColor(theme, isPlaying: false, barIndex: 2));
-        Assert.Equal("gold", Themes.BucketColor(theme, isPlaying: false, barIndex: 3));
-        Assert.Equal("olivedrab", Themes.BucketColor(theme, isPlaying: false, barIndex: 4));
-        Assert.Equal("darkgreen", Themes.BucketColor(theme, isPlaying: false, barIndex: 5));
-        Assert.Equal("teal", Themes.BucketColor(theme, isPlaying: false, barIndex: 6));
-        Assert.Equal("steelblue", Themes.BucketColor(theme, isPlaying: false, barIndex: 7));
-        Assert.Equal("darkviolet", Themes.BucketColor(theme, isPlaying: false, barIndex: 8));
+        Assert.Equal("darkgreen", Themes.BucketColor(theme, isPlaying: false, barIndex: 0));
+        Assert.Equal("olive", Themes.BucketColor(theme, isPlaying: false, barIndex: 1));
+        Assert.Equal("yellow", Themes.BucketColor(theme, isPlaying: false, barIndex: 2));
+        Assert.Equal("gold1", Themes.BucketColor(theme, isPlaying: false, barIndex: 3));
+        Assert.Equal("darkorange", Themes.BucketColor(theme, isPlaying: false, barIndex: 4));
+        Assert.Equal("orange3", Themes.BucketColor(theme, isPlaying: false, barIndex: 5));
+        Assert.Equal("red", Themes.BucketColor(theme, isPlaying: false, barIndex: 6));
+        Assert.Equal("darkred", Themes.BucketColor(theme, isPlaying: false, barIndex: 7));
     }
 
     [Fact]

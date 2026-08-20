@@ -48,8 +48,7 @@ FrequencyMultiplier = 20
 ; Tuning: Start with defaults. Raise FrequencyMultiplier if bars too short.
 ; ============================================================
 LogarithmicMultiplier = 1.0
-; PeakDecayRate: Controls how fast color peaks decay (0.9 = fast, 0.99 = slow)
-; Lower values = snappier gradient effect, higher values = longer color trails
+; PeakDecayRate is retained for compatibility with existing Visualizer.ini files.
 PeakDecayRate = 0.95
 ; When the song is paused, the visualizer will gradually decrease in scale
 PausingEffect = true
@@ -63,11 +62,10 @@ PausingEffect = true
         public static int maxFrequency = 17000; // Maximum frequency
         public static int frequencyMultiplier = 20; // Frequency multiplier (gain)
         public static float logarithmicMultiplier = 1.0f; // Logarithmic multiplier (power)
-        public static float peakDecayRate = 0.95f; // Peak decay rate for color gradient (0.9-0.98)
+        public static float peakDecayRate = 0.95f; // Retained for Visualizer.ini compatibility
         public static bool pausingEffect = true; // Pausing effect flag
 
         private static float scaleFactor = 1.0f;
-        private static float[]? peakLevels; // Peak hold levels for color gradient animation
         public static string GetSongVisual(int length, bool isPlaying)
         {
             // If the song is not playing, gradually decrease the scale factor
@@ -113,14 +111,8 @@ PausingEffect = true
             // Calculate this value once before the loop
             int maxLength = Math.Max(length - 43, 1);
 
-            // Store (character, barIndex, peakBarIndex) tuples for per-bin coloring
-            List<(char ch, int barIndex, int peakBarIndex)> bins = new List<(char, int, int)>(frequencyCount);
-
-            // Ensure peakLevels array is sized correctly (stores bar indices 0-8)
-            if (peakLevels == null || peakLevels.Length != frequencyCount)
-            {
-                peakLevels = new float[frequencyCount];
-            }
+            // Store characters and their multiplier-independent color levels.
+            List<(char ch, int colorBarIndex)> bins = new List<(char, int)>(frequencyCount);
 
             // Iterate through the FFT data and map values to ASCII characters
             for (int i = 0; i < frequencyCount; i++)
@@ -143,6 +135,11 @@ PausingEffect = true
                 // Get the FFT value at the calculated index
                 float fftValue = fftData[fftIndex] * scaleFactor;
 
+                // Keep color levels independent from LogarithmicMultiplier.
+                float colorAverage = (float)Math.Log10(1 + fftValue * frequencyMultiplier);
+                int colorBarIndex = (int)(colorAverage * (unicodeMap.Length - 1));
+                colorBarIndex = Math.Clamp(colorBarIndex, 0, unicodeMap.Length - 1);
+
                 // // Apply a power function to make higher values more sensitive
                 fftValue = (float)Math.Pow(fftValue, logarithmicMultiplier);
 
@@ -155,19 +152,7 @@ PausingEffect = true
                 // Ensure index is within bounds of the array
                 barIndex = Math.Min(barIndex, unicodeMap.Length - 1);
 
-                // Peak hold tracking: update peak if current is higher, otherwise decay
-                if (barIndex > (int)peakLevels[i])
-                {
-                    peakLevels[i] = barIndex;
-                }
-                else
-                {
-                    // Decay peak by 1 bar index every few frames for smooth gradient trail
-                    peakLevels[i] = Math.Max(barIndex, peakLevels[i] - 0.1f);
-                }
-
-                // Append the mapped character with its bar index and peak bar index
-                bins.Add((unicodeMap[barIndex][0], barIndex, (int)peakLevels[i]));
+                bins.Add((unicodeMap[barIndex][0], colorBarIndex));
             }
 
             // Handle empty buffer case
@@ -176,14 +161,12 @@ PausingEffect = true
                 return string.Empty;
             }
 
-            // Build the colored string by wrapping each character with its bucket color
-            // Use peak bar index for color so bars "hold" their color as they fall
+            // Build the colored string using the current bar height.
             var theme = Themes.CurrentTheme.Visualizer;
             StringBuilder result = new StringBuilder(bins.Count * 8); // Estimate capacity
-            foreach (var (ch, barIndex, peakBarIndex) in bins)
+            foreach (var (ch, colorBarIndex) in bins)
             {
-                // Color based on peak bar index, character based on current bar index
-                string color = Themes.BucketColor(theme, isPlaying, peakBarIndex);
+                string color = Themes.BucketColor(theme, isPlaying, colorBarIndex);
                 result.Append(Themes.sColor(ch.ToString(), color));
             }
 

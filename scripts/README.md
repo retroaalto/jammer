@@ -25,6 +25,9 @@ Useful options include `-c Debug`, `-C`, `-o <path>`, `-v <version>`, and `-s`.
 `-s` still runs the explicit, self-contained, single-file `dotnet publish` and is
 useful for cross-RID validation.
 
+The build script uses `dotnet` from `PATH`, `DOTNET_ROOT`, or the standard
+user-local installation at `~/.dotnet/dotnet`.
+
 Packaging constraints are enforced:
 
 - Linux AppImage creation requires a Linux x64 host. The build uses `appimagetool` from

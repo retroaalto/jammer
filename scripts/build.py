@@ -109,8 +109,7 @@ def main(argv: list[str] | None = None) -> int:
             f"Invalid version '{version}'. Expected a semantic version such as 1.2 or 1.2.3."
         )
 
-    dotnet = require_command(
-        "dotnet",
+    dotnet = require_dotnet(
         "Install the .NET 8 SDK: https://dotnet.microsoft.com/download/dotnet/8.0",
     )
 
@@ -264,6 +263,24 @@ def require_command(name: str, guidance: str) -> str:
     if path is None:
         raise RuntimeError(f"Required tool '{name}' was not found. {guidance}")
     return path
+
+
+def require_dotnet(guidance: str) -> str:
+    path = shutil.which("dotnet")
+    if path is not None:
+        return path
+
+    candidates = []
+    dotnet_root = os.environ.get("DOTNET_ROOT")
+    if dotnet_root:
+        candidates.append(Path(dotnet_root) / "dotnet")
+    candidates.append(Path.home() / ".dotnet" / "dotnet")
+
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+
+    raise RuntimeError(f"Required tool 'dotnet' was not found. {guidance}")
 
 
 def invoke_external(command: str, arguments: Iterable[str]) -> None:
