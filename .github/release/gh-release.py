@@ -82,6 +82,47 @@ def generate_release_notes(version: str, prev_version: str) -> Path:
     return notes_file
 
 
+
+def update_homebrew_formula(version: str) -> None:
+    import hashlib
+    import re
+    
+    formula_path = REPO_ROOT / "Formula" / "jammer.rb"
+    if not formula_path.exists():
+        return
+        
+    print(f"\nUpdating Homebrew formula for version {version}...")
+    text = formula_path.read_text(encoding="utf-8")
+    text = re.sub(r'version\s+".*?"', f'version "{version}"', text)
+    
+    artifacts_dir = REPO_ROOT / "artifacts"
+    
+    def repl_sha256(match):
+        url_line = match.group(1)
+        url_val = match.group(2)
+        existing_sha = match.group(3)
+        
+        filename = url_val.split("/")[-1].replace("#{version}", version)
+        filepath = artifacts_dir / filename
+        
+        if filepath.exists():
+            sha256 = hashlib.sha256(filepath.read_bytes()).hexdigest()
+            return f'{url_line}\n      sha256 "{sha256}"'
+        else:
+            die(f"Missing artifact for Homebrew update: {filepath}")
+            return match.group(0)
+
+    new_text = re.sub(r'(url\s+"(.*?)")\n\s+sha256\s+"(.*?)"', repl_sha256, text)
+    if new_text == text:
+        print("Homebrew formula is already up-to-date.")
+        return
+        
+    formula_path.write_text(new_text, encoding="utf-8")
+    
+    run(["git", "add", str(formula_path)])
+    run(["git", "commit", "-m", f"chore: update Homebrew formula for v{version}"])
+    run(["git", "push", "origin", "main"])
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Create a GitHub release for Jammer.")
     parser.add_argument("version", help="Version to release (must match VERSION file).")
@@ -128,37 +169,53 @@ def main() -> int:
     if not args.skip_push:
         require_command("git", "Install git.")
         run(["git", "add", "-A"])
-        run(["git", "commit", "-m", version])
+        status = capture(["git", "status", "--porcelain"])
+        if status:
+            run(["git", "commit", "-m", version])
+        else:
+            print("No changes to commit before tagging.")
         run(["git", "tag", "-f", version])
-        run(["git", "push", "origin", "main", "--tags"])
+        run(["git", "push", "origin", "main"])
+        run(["git", "push", "origin", f"refs/tags/{version}", "-f"])
 
-    # Create GitHub release
+    # Create or edit GitHub release
     gh = require_command("gh", "Install GitHub CLI: https://cli.github.com/")
-    notes_content = notes_file.read_text(encoding="utf-8")
-    run(
-        [
-            gh,
-            "release",
-            "create",
-            version,
-            "--title",
-            f"v{version}",
-            "--notes",
-            notes_content,
-        ]
-    )
+    
+    release_check = subprocess.run([gh, "release", "view", version], capture_output=True)
+    if release_check.returncode == 0:
+        print(f"\nRelease {version} already exists. Editing notes and re-uploading artifacts.")
+        run(
+            [
+                gh,
+                "release",
+                "edit",
+                version,
+                "--title",
+                f"v{version}",
+                "--notes-file",
+                str(notes_file),
+            ]
+        )
+    else:
+        run(
+            [
+                gh,
+                "release",
+                "create",
+                version,
+                "--title",
+                f"v{version}",
+                "--notes-file",
+                str(notes_file),
+            ]
+        )
 
     # Build and upload artifacts
     if not args.skip_build:
-        build_targets = [
-            "osx-arm64",
-            "osx-x64",
-            "linux-x64",
-            "linux-arm64",
-        ]
-        for target in build_targets:
-            print(f"\nBuilding and uploading {target}...")
-            run([sys.executable, str(BUILD_SCRIPT), "-t", target, "--upload"])
+        print("\nBuilding and uploading all targets (including Windows NSIS)...")
+        run([sys.executable, str(BUILD_SCRIPT), "-t", "all", "--nsis", "--upload"])
+        
+        update_homebrew_formula(version)
 
     print(
         f"\nRelease v{version} created: https://github.com/jooapa/jammer/releases/tag/{version}"
